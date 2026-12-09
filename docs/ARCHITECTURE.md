@@ -1,0 +1,211 @@
+# ARCHITECTURE: Asistente de entrevistas
+
+Fecha: 2026-12-08 · Responsable: Vanesa · Estado: aprobado (Vanesa, 2026-12-08)
+Sustituye a: [archive/ARCHITECTURE-2026-12-08-3.md](archive/ARCHITECTURE-2026-12-08-3.md) (versión con ESLint y Prettier), [archive/ARCHITECTURE-2026-12-08-2.md](archive/ARCHITECTURE-2026-12-08-2.md) (versión con hook de commit), [archive/ARCHITECTURE-2026-12-08.md](archive/ARCHITECTURE-2026-12-08.md) (versión con pyright) y antes [archive/ARCHITECTURE-2026-12-07.md](archive/ARCHITECTURE-2026-12-07.md). Cambios del 2026-12-08: comprobador de tipos de Python, de mypy a pyright, hook de commit que ejecuta `check`, y en la interfaz TypeScript 6.x en lugar de 7 y ESLint con Prettier en lugar de Biome (ADR-005)
+Etiquetas: `[Verificado]` (visto en un documento aprobado o en una prueba), `[Doc]` (fuente externa sin comprobar en el código), `[Propuesta]`, `[Supuesto]`.
+
+## 1. Contexto
+
+Una aplicación web local para una sola persona (Vanesa). Se ejecuta en su equipo, se abre en una ventana de navegador junto a la videollamada y guarda todo en ficheros de su disco. La única conexión externa es la API de IA de Anthropic, que se usa solo al pulsar "Analizar guion" y al preparar un simulacro. No hay cuentas, ni nube, ni sincronización con Google Docs (constitución P3 y P6).
+
+## 2. Diagrama de componentes
+
+```
+                 Vanesa (ventana de navegador, localhost)
+                              |
+                     HTTP JSON (localhost)
+                              |
+        +---------------------v----------------------+
+        |           Servidor local (Python/FastAPI)  |
+        |                                            |
+        |  ScriptStore  ContextStore  AnalysisService|
+        |       |            |        SimulacroSvc   |
+        |       +-----+------+            |          |
+        |             |                   |          |
+        |       AIGateway <---------------+          |
+        |  (PrivacyFilter, CostGuard, LLMClient)     |
+        |       CitationVerifier (función pura)      |
+        |             |                              |
+        |           EventLog (append-only)           |
+        +-------+-------+----------------------------+
+                |       |
+        lee/escribe     HTTPS (clave en variable de entorno)
+        ficheros              |
+                |             v
+        Carpeta de datos   API de IA (Anthropic)
+        (Markdown, JSON)
+```
+
+## 3. Componentes
+
+| Componente | Responsabilidad (una frase) | Lo que NO hace | Origen |
+|---|---|---|---|
+| Interfaz web (Vue y TipTap) | Muestra el esquema, el texto, la búsqueda, el chat del simulacro y el informe, y lleva el cronómetro del simulacro | No guarda datos por sí misma, no habla con la IA, no decide permisos | `[Propuesta]` |
+| ScriptStore | Lee y guarda el guion en Markdown (con autosave y copias fechadas) y deriva piezas, esquema y enlaces | No llama a la IA ni deja que nadie que no sea el editor escriba el guion | `[Propuesta]` |
+| ContextStore | Guarda CV, oferta y contexto de la entrevista (texto editable) | No analiza ni interpreta su contenido | `[Propuesta]` |
+| AnalysisService | **Es quien hace el análisis para mejorar el texto:** orquesta el caso de uso "Analizar guion": lee guion, CV, oferta y contexto (solo lectura), pide el envío a AIGateway, pasa el resultado a CitationVerifier, guarda el análisis y lo devuelve a la interfaz | No llama a la IA directamente, no modifica el guion, no decide qué se puede enviar (eso es de AIGateway) | `[Propuesta]` |
+| AIGateway | Envía a la IA lo que le pide un servicio y devuelve la respuesta ya validada contra el esquema. Se compone de tres piezas pequeñas: **PrivacyFilter** (bloquea si hay un término sensible o el texto es demasiado grande), **CostGuard** (suma el coste y aplica el aviso de 5 € y el bloqueo de 10 €) y **LLMClient** (única pieza que usa el SDK de Anthropic) | No sabe qué es un guion ni un análisis; no verifica citas; no guarda nada | `[Propuesta]` (ADR-003 y ADR-004) |
+| CitationVerifier | Función pura: dado un hallazgo y las fuentes, comprueba que cada cita existe literalmente; descarta los hallazgos sin cita válida y avisa para registrar `citation_rejected` | No llama a la IA, no lee ni escribe ficheros | `[Propuesta]` (ADR-004) |
+| SimulacroSvc | Genera la lista fija de 10 preguntas desde el contexto, sin guion, y la guarda | No evalúa respuestas (el piloto no las recibe) | `[Propuesta]` |
+| EventLog | Añade eventos fechados (navegación, preguntas, gasto, bloqueos, notas) a un fichero de solo añadir | No edita ni borra eventos | `[Propuesta]` |
+
+## 4. Propiedad del dato
+
+| Entidad | Dueño único | Dónde se guarda | Quién la lee | Quién la escribe |
+|---|---|---|---|---|
+| Guion (Markdown) | ScriptStore | `<datos>/<entrevista>/guion.md` y copias en `backups/` | Interfaz, AIGateway (solo lectura) | Solo el editor, a través de ScriptStore. **Nunca la IA** |
+| CV, oferta, contexto | ContextStore | `<datos>/<entrevista>/{cv,oferta,contexto}.md` | Interfaz, AIGateway, SimulacroSvc (solo contexto) | Vanesa, desde la interfaz |
+| Análisis y sus hallazgos | AnalysisService | `<datos>/<entrevista>/analisis/<fecha>.json` | Interfaz | AnalysisService (una vez generado no se edita) |
+| Veredicto de un hallazgo (útil o inútil) | EventLog | Evento `finding_verdict` | Interfaz | Vanesa |
+| Lista de preguntas del simulacro | SimulacroSvc | `<datos>/<entrevista>/simulacros/<id>.json` (inmutable) | Interfaz | SimulacroSvc (solo al crear) |
+| Eventos (tiempos, gasto, bloqueos, notas) | EventLog | `<datos>/eventos.jsonl` | Interfaz, scripts de medida | EventLog |
+| Configuración | Servidor | `<datos>/config.json` (términos sensibles, interruptor de IA, umbrales de coste) | Servidor, interfaz | Vanesa |
+| Clave de la IA | Variable de entorno `ANTHROPIC_API_KEY` | Fuera de ficheros y de git | AIGateway | Vanesa |
+
+Datos derivados (no se guardan): piezas, esquema, índice de búsqueda, enlaces de concepto, tiempo hasta la pieza de cada pregunta, gasto del mes (se calculan leyendo `guion.md` y `eventos.jsonl`).
+
+Carpeta de datos fuera del repo, configurable con `DATA_DIR` `[Propuesta]`; nunca se sube a git.
+
+## 5. Contratos
+
+### Interfaz -> Servidor (HTTP JSON en localhost)
+
+| Endpoint | Para qué |
+|---|---|
+| `GET /api/entrevistas/:id/guion` | Devuelve el Markdown del guion y las piezas derivadas |
+| `PUT /api/entrevistas/:id/guion` | Guarda el guion (autosave) |
+| `PUT /api/entrevistas/:id/{cv,oferta,contexto}` | Guarda el texto correspondiente |
+| `POST /api/entrevistas/:id/analisis` | Pide un análisis completo |
+| `POST /api/entrevistas/:id/simulacros` | Crea un simulacro (10 preguntas) |
+| `POST /api/eventos` | Registra un evento (navegación, pregunta mostrada, "aquí está", veredicto, nota) |
+| `GET /api/gasto` | Gasto del mes y estado del techo |
+
+```
+Nombre:           Interfaz -> Servidor, guardar guion
+Protocolo:        HTTP, JSON, solo en localhost
+Endpoint:         PUT /api/entrevistas/{id}/guion
+Autenticación:    Ninguna (solo escucha en 127.0.0.1; un solo usuario)
+Idempotencia:     Guardar el mismo contenido dos veces deja el mismo estado; cada petición lleva "revision"
+                  y el servidor rechaza una revisión anterior a la guardada (evita pisar con una pestaña vieja)
+Reintentos:       La interfaz reintenta con espera creciente (1, 2, 4 s, máximo 5) y mantiene el texto en memoria
+Timeout:          5 s
+Si no hay config: Si falta DATA_DIR, el servidor no arranca y lo dice
+Ejemplo petición: {"revision": 41, "markdown": "## B4 Decisión de la caché\n..."}
+Ejemplo respuesta:{"revision": 42, "guardadoEn": "2026-12-09T10:15:02Z"}
+Errores:          409 revisión antigua; 507 disco lleno; 500 fallo de escritura (la interfaz muestra aviso y conserva el texto)
+Origen:           [Propuesta]
+```
+
+```
+Nombre:           Interfaz -> Servidor, analizar guion
+Protocolo:        HTTP, JSON, solo en localhost
+Endpoint:         POST /api/entrevistas/{id}/analisis
+Autenticación:    Ninguna (localhost)
+Idempotencia:     Si ya hay un análisis en curso para la entrevista, devuelve su id en vez de lanzar otro (un doble clic no cobra dos veces)
+Reintentos:       El servidor reintenta una vez ante 429, 5xx o salida inválida; la interfaz no reintenta sola
+Timeout:          90 s de espera máxima (el objetivo es 60 s)
+Si no hay config: Sin ANTHROPIC_API_KEY, devuelve 503 "IA no configurada" y no hace nada más
+Ejemplo petición: {}
+Ejemplo respuesta:{"analisisId": "2026-12-09T10-20-00", "estado": "en_curso"}
+Errores:          409 envío bloqueado por términos sensibles (incluye la lista y las piezas); 402 techo de gasto alcanzado;
+                  413 el guion supera el tamaño permitido; 503 IA no configurada o desactivada
+Origen:           [Propuesta]
+```
+
+### Servidor (AIGateway) -> API de IA
+
+```
+Nombre:           AIGateway -> Anthropic
+Protocolo:        HTTPS, API de mensajes del proveedor (SDK oficial de Anthropic para Python)
+Endpoint:         el de mensajes del SDK; modelo según ADR-003 (identificador en config.json, no en el código)
+Autenticación:    Clave en ANTHROPIC_API_KEY (variable de entorno)
+Idempotencia:     Cada llamada se registra con un id propio; reintento solo ante 429, 5xx o salida inválida
+Reintentos:       Una vez, con espera de 2 s
+Timeout:          90 s (análisis), 15 s (preguntas)
+Si no hay config: No llama; devuelve 503 a la interfaz
+Ejemplo petición: {"model": "<id en config>", "max_tokens": 4000, "system": "<reglas: citar fuente literal; no afirmar experiencia no respaldada; idioma de la entrevista>",
+                   "messages": [{"role": "user", "content": "<guion, CV, oferta y contexto, cada uno con su etiqueta de fuente>"}]}
+Ejemplo respuesta:{"hallazgos": [{"tipo": "contradiccion", "piezas": ["B4", "C2"], "resumen": "La decisión de la caché se explica con dos justificaciones distintas",
+                   "citas": [{"fuente": "guion", "texto": "Elegí Redis porque..."}, {"fuente": "guion", "texto": "Usamos Redis por decisión del equipo..."}]}]}
+Errores:          429 límite de tasa; 5xx error del proveedor; salida que no cumple el esquema (se reintenta una vez y se descarta)
+Origen:           [Propuesta] (la forma exacta de la petición se comprueba en la documentación oficial en la historia del esqueleto)
+```
+
+Cada hallazgo debe llevar al menos una cita con fuente y texto literal; el servidor comprueba que el texto existe en esa fuente (ADR-004).
+
+## 6. Permisos, límites y trazabilidad
+
+Fuente única de permisos: no hay roles; un usuario con acceso a su equipo. El servidor solo escucha en `127.0.0.1`. La regla importante es de **escritura**: solo el editor (ScriptStore) escribe `guion.md`; el código de la IA no tiene ninguna ruta de escritura sobre él (P2).
+
+Auditoría: `eventos.jsonl` registra, con fecha: `section_opened`, `question_shown`, `found_marked`, `finding_verdict`, `ai_call` (modelo, tokens, coste, duración), `privacy_block`, `citation_rejected`, `save_failed`, `backup_created`, `note`. Solo se añaden eventos; no se editan ni se borran. Los análisis y las listas de preguntas son ficheros que no se sobrescriben.
+
+Límites no negociables y kill-switch (brief §4):
+- La IA nunca modifica el guion: sin ruta de escritura (A5).
+- Nunca afirma experiencia no respaldada: citas verificadas; sin cita válida no se muestra (A6).
+- Kill-switch: un botón **"Apagar IA"** (y `AI_ENABLED=false` en la configuración) bloquea toda llamada a la IA. Se usa si se envía un dato interno, si hay texto perdido sin recuperar o si la IA afirma dos veces algo no respaldado. Lo activa Vanesa; se registra con un evento `kill_switch`.
+- Feedback rápido: atajo de teclado que añade una nota fechada de una línea a `eventos.jsonl` y a `notas-piloto.md`.
+
+Métrica principal (tiempo hasta llegar a la pieza): se calcula con los eventos `question_shown` y `found_marked` de la misma pregunta, separados por `section_opened` (A2).
+
+Techo de coste (brief §5): el servidor suma el coste de cada `ai_call`. Al llegar a 5 € del mes muestra un aviso; al llegar a 10 € **bloquea** las llamadas hasta el mes siguiente o hasta que Vanesa suba el techo a propósito, y lo registra. Además, el límite de gasto se configura en la consola del proveedor (prerrequisito del brief).
+
+## 7. Stack y entorno
+
+Todo es un proyecto nuevo (no hay patrón de repo que heredar). Las versiones salen de búsquedas web del 2026-12-07 en fuentes que a veces se contradicen: son `[Doc]` y **se confirman al instalar (`npm view` para la interfaz, el gestor de paquetes de Python para el servidor)** (regla de Build). Las ADR-001 y ADR-005 recogen el porqué.
+
+| Aspecto | Elección | Por qué | Origen |
+|---|---|---|---|
+| Versiones de lo elegido | Interfaz: Node.js 26 LTS (fuentes en conflicto; si no, 24 LTS), TypeScript 6.0.x (se mantiene en 6.x por compatibilidad con typescript-eslint y el resto del tooling mientras madura el soporte a la API de TypeScript 7.1; decisión del 2026-12-08; según la fuente, typescript-eslint 8.71.2 declara `typescript >=4.8.4 <6.1.0`, así que la versión exacta se comprueba al instalar; fuente: https://fabwaseem.com/blog/typescript-eslint-does-not-support-ts-7, publicada el 2026-11-11, `[Doc]`), Vite 8.4, Vue 3 (versión por comprobar con `npm view`), TipTap 3.x con `@tiptap/markdown`, Vitest 5. ESLint, Prettier, `typescript-eslint` y `eslint-plugin-vue`: sin versión escrita, se comprueban al instalar. Servidor y evaluación (Python): sin versión escrita; se comprueban al instalar uv, FastAPI, el SDK de Anthropic, pandas, Plotly, pytest, ruff y pyright | Versión más reciente encontrada, con fecha 2026-12-07; el tipo de fuente (páginas de paquetes y blogs oficiales, algunas con caché) no permite marcarlo `[Verificado]` | `[Doc]` |
+| Lenguaje y framework | Servidor en Python con FastAPI; interfaz en TypeScript con Vue, Vite y TipTap | Python aporta herramientas de evaluación y datos y prepara las fases siguientes (ADR-005) | `[Propuesta]` |
+| Paquetes y tipos | Python con `uv` (versión de Python, entorno y `uv.lock`); los tipos de la interfaz se generan desde el esquema OpenAPI del servidor y `check` falla si están desactualizados | Una sola fuente del contrato HTTP; entorno reproducible (ADR-005) | `[Propuesta]` |
+| Almacenamiento | Ficheros Markdown y JSON en una carpeta de datos (ADR-002) | Copia de seguridad legible, una sola fuente de verdad | `[Propuesta]` |
+| Despliegue y entorno | Local, sin despliegue; un comando arranca el servidor y sirve la interfaz (ADR-001) | Coste 0, datos en el equipo | `[Propuesta]` |
+| Secretos y configuración | `ANTHROPIC_API_KEY` en variable de entorno; `config.json` sin secretos | Nada de secretos en ficheros | `[Propuesta]` |
+| Calidad: linter y formato | Servidor: ruff y pyright. Interfaz: ESLint (con `typescript-eslint` y `eslint-plugin-vue`) y Prettier. Decisión de Vanesa del 2026-12-08, en lugar de la propuesta inicial de Biome | Estándar con soporte maduro de las plantillas de Vue; TypeScript 6.0.x por compatibilidad con typescript-eslint mientras madura el soporte a la API de TypeScript 7.1 | `[Propuesta]` |
+| Calidad: pruebas | pytest (servidor y evaluación), Vitest (interfaz) y Playwright desde pytest (interfaz y comprobaciones de la sección 9 de la spec) | Playwright ya se usa para la prueba de usabilidad | `[Propuesta]` |
+| Hook de commit | Hook de Git `pre-commit` que ejecuta el comando `check`; vive versionado en el repo y se activa con un comando (`git config core.hooksPath`), de modo que funciona en cualquier clon. Decidido por Vanesa el 2026-12-08 | Aplica los checks de forma mecánica: nadie, ni el agente, los salta sin `--no-verify`, que la guía de Build prohíbe | `[Propuesta]` |
+| Integración continua | Ninguna por ahora; un comando `check` local (tipos, lint, pruebas, construcción). Se reconsidera (por ejemplo GitHub Actions) cuando el repo llegue a GitHub | Una persona, uso local; el hook cubre el mismo comando | `[Propuesta]` |
+| Observabilidad | `eventos.jsonl` (también para el coste de IA) | Mide la métrica principal y el gasto | `[Propuesta]` |
+
+## 8. Patrones y principios
+
+No hay repo previo, así que no se hereda ningún patrón. Qué patrones usa el sistema y por qué, en lenguaje llano. Son `[Propuesta]`. No se usan DDD, Clean Architecture, microservicios ni CQRS: la complejidad de una app personal con una pantalla no lo justifica.
+
+| Patrón | ¿Lo usamos? | Dónde y por qué en términos sencillos |
+|---|---|---|
+| **Monolito modular** | Sí | Un solo programa en el servidor, que se arranca y se despliega como una pieza, pero por dentro dividido en módulos (`script_store`, `context_store`, `analysis`, `ai_gateway`, `citations`, `simulacro`, `events`), cada uno con su carpeta y su interfaz pública. Un módulo solo usa a otro a través de esa interfaz y nunca lee los ficheros de otro (la tabla de propiedad del dato de la sección 4 es la regla). La interfaz Vue es un proyecto aparte, pero el servidor la sirve, de modo que sigue siendo una sola unidad. Se puede comprobar con una herramienta que falle si un módulo importa lo que no debe (por ejemplo `import-linter`, por confirmar al construir) |
+| **Capas (N-Tier)** | Sí, en tres capas lógicas | Interfaz (lo que ves), servicios (las reglas y los casos de uso) y ficheros (los datos). Cada capa solo habla con la de al lado. Físicamente son solo dos piezas en tu equipo (el navegador y el servidor local), más la API de IA fuera; por eso es "en capas" y no "distribuido en niveles" |
+| **Transaction Script** | Sí | Cada acción de Vanesa es un procedimiento corto que hace todo el recorrido de principio a fin: "Analizar" = leer, comprobar, enviar, verificar, guardar. No hay objetos con reglas complejas dentro; es simple y se lee de arriba abajo. Es el patrón adecuado mientras las reglas sean pocas |
+| **Gateway sobre ficheros** (parecido a *Table Data Gateway*) | Sí, con matices | `ScriptStore` y `ContextStore` son el único sitio que sabe cómo se guarda un guion o un CV (en ficheros Markdown). El resto del código no abre ficheros: pide al "portero". El patrón original habla de tablas de una base de datos; aquí son ficheros, así que es el mismo remedio con otro almacén |
+| **Gateway a un sistema externo** | Sí | `AIGateway` es la única puerta a la API de IA. Si cambia el proveedor o el SDK, se cambia una sola pieza |
+| **Registro de eventos de solo añadir** (*append-only log*) | Sí | `EventLog` solo añade líneas, nunca edita ni borra; sirve para auditar y medir. No es *event sourcing* (el estado no se reconstruye desde los eventos) |
+| **Bloqueo optimista** (*Optimistic Offline Lock*) | Sí | El número de `revision` al guardar evita que una pestaña vieja pise la versión nueva (error 409) |
+
+### Principios SOLID
+
+| Principio | Cómo lo seguimos | Dónde se queda corto |
+|---|---|---|
+| **S: una sola responsabilidad** | Cada componente se describe en una frase y tiene un "lo que NO hace". Por eso se separó `AnalysisService` (qué hace el análisis), `AIGateway` (cómo se habla con la IA) y `CitationVerifier` (cómo se comprueban las citas) | Dentro de `AIGateway` hay tres piezas pequeñas (`PrivacyFilter`, `CostGuard`, `LLMClient`); se mantienen separadas en el código aunque compartan componente |
+| **O: abierto a ampliar, cerrado a cambiar** | El modelo y los umbrales de coste están en `config.json`; un tipo nuevo de hallazgo o un evento nuevo se añade sin tocar el resto | Es modesto: no hay arquitectura de plugins, no hace falta |
+| **L: sustitución** | `LLMClient` tiene una interfaz pequeña; una versión falsa (para pruebas) o la de otro modelo se puede poner en su lugar sin que el resto lo note. Así la evaluación de ADR-003 ejecuta el mismo código con Sonnet y con Haiku | — |
+| **I: interfaces pequeñas** | `AnalysisService` recibe una vista de solo lectura del guion, no el `ScriptStore` completo: no puede escribirlo aunque quisiera (refuerza P2) | — |
+| **D: depender de abstracciones** | Los servicios dependen de la interfaz de `LLMClient` y de los stores, no del SDK de Anthropic ni de rutas de ficheros; se les pasan al crearlos | Sin un contenedor de dependencias: basta con pasarlos a mano |
+
+## 9. Decisiones
+
+| ADR | Decisión | Estado |
+|---|---|---|
+| [ADR-001](adr/ADR-001-app-local-web.md) | Aplicación web local | aceptada (Vanesa, 2026-12-07) |
+| [ADR-002](adr/ADR-002-formato-y-almacenamiento.md) | Markdown en ficheros con TipTap | aceptada (Vanesa, 2026-12-07) |
+| [ADR-003](adr/ADR-003-modelo-de-ia.md) | Anthropic; Sonnet 5.5 para el análisis y Haiku 5.5 para las preguntas, a medir | provisional (Vanesa, 2026-12-07); la decisión final se toma tras la evaluación |
+| [ADR-004](adr/ADR-004-p1-y-p4-por-mecanismo.md) | Citas verificadas y filtro de envío | aceptada (Vanesa, 2026-12-07) |
+| [ADR-005](adr/ADR-005-stack-y-calidad.md) | Stack: Python (FastAPI) + Vue/TipTap y herramientas de calidad | aceptada (Vanesa, 2026-12-07) |
+
+## 10. Pendientes y discrepancias detectadas
+
+| Tema | Detalle | Responsable |
+|---|---|---|
+| Versiones | Fuentes que se contradicen en Node, Tiptap y otras; las de Python no están escritas; todas se confirman al instalar | Vanesa (historia del esqueleto) |
+| Ruta de los repos y de los datos | Sin elegir; ver pregunta abierta Q1 de la spec | Vanesa |
+| Forma exacta de la petición a la IA | Se comprueba en la documentación oficial al construir AIGateway | Vanesa |
+| Brief §5 | El coste unitario objetivo propuesto en ADR-003 debe anotarse en el brief tras tu aprobación | Vanesa |
