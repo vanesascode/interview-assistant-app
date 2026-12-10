@@ -6,7 +6,7 @@
 
 1. Lee [`docs/ROADMAP.md`](docs/ROADMAP.md), bloque "Estado actual": dice qué funcionalidad está en curso y qué skill toca ahora.
 2. Lee [`docs/CONSTITUTION.md`](docs/CONSTITUTION.md): reglas que no se rompen (la IA no inventa experiencia ni toca el guion; no se envían datos internos de tu empresa; tope de coste).
-3. Si no sabes en qué orden se usan las skills o qué crea cada una, lee `skills/PROCESS.md` en el espacio de trabajo local (`learning-2027/skills/`, fuera de este repo).
+3. Si no sabes en qué orden se usan las skills o qué crea cada una, lee `ai-engineering-skills/AGENT-PROCESS-GUIDE.md` en el espacio de trabajo local (`learning-2027/ai-engineering-skills/`, fuera de este repo).
 4. Lee los documentos de la funcionalidad en curso, en `docs/`.
 
 ## Documentos vivos
@@ -27,7 +27,7 @@
 | Piloto y decisión Go/Revisar/Parar | [`docs/PILOT-BRIEF.md`](docs/PILOT-BRIEF.md) |
 | Qué hace y cómo se conecta | [`docs/SPEC.md`](docs/SPEC.md), [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), [`docs/BRAND.md`](docs/BRAND.md) con su [guía de estilo](docs/prototype/style-guide.html), [`docs/adr/`](docs/adr/) y [`docs/prototype/index.html`](docs/prototype/index.html) (aprobado 2026-12-09) |
 | Historias y sprints | [`docs/BACKLOG.md`](docs/BACKLOG.md) y las incidencias del repo en GitHub (el tablero manda sobre el estado) |
-| Skills | `learning-2027/skills/` (fuera de este repo) |
+| Skills | `learning-2027/ai-engineering-skills/` (fuera de este repo) |
 | Guion de Vanesa | Lo crea ella en la app cuando esté lista, en la carpeta de datos (fuera del repo) |
 
 ## Reglas del agente
@@ -36,4 +36,4 @@
 - No ejecutes `build-implementation` hasta que Vanesa lo pida expresamente. La spec, BRAND, el prototipo, la arquitectura, los ADR y el backlog están aprobados o en revisión según su cabecera, pero ella decide cuándo empezar.
 - Versiones de los documentos: antes de modificar un documento aprobado, actualiza su fecha y `Sustituye a:` con el motivo, y haz un commit con un mensaje claro. No hay carpeta `archive/`: el historial de git es el archivo.
 - No subas nunca al repo el guion, el CV, la oferta, `config.json` ni la lista de términos sensibles: viven en la carpeta de datos.
-- No hagas commit ni push sin su aprobación (ver `build-implementation`).
+- No hagas commit ni push sin su aprobación (ver `build-implementation`). **Todo push va a una rama con una PR que ella revisa y fusiona.** Nunca push directo a `main` y nunca fusiones tú.

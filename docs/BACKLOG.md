@@ -108,7 +108,7 @@ De 2 a 5 pasos, cada uno pequeño (unas 100 líneas, flexible) y probable por s�
 
 | ID | Pregunta concreta | Tiempo máximo | Resultado (ADR) |
 |---|---|---|---|
-| SP1 | ¿Puede el editor (TipTap) guardar y recuperar el guion en Markdown, con IDs en los encabezados, enlaces `#ID` y resaltado `==`, sin perder nada? | 2 h | pendiente (si falla, ADR-002 se revisa y se pasa a JSON) |
+| SP1 | ¿Puede el editor (TipTap) guardar y recuperar el guion en Markdown, con IDs en los encabezados, enlaces `#ID` y resaltado `==`, sin perder nada? | 2 h | hecho (2026-12-10): Markdown se confirma, ADR-002 sin cambios; ver su sección de resultado |
 
 ## Cortes
 
