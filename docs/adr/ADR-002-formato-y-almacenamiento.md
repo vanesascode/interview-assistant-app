@@ -26,3 +26,31 @@ Estructura de los enlaces y las piezas: cada pieza es un encabezado con ID (por 
 ## Cuándo reabrirla
 
 Si la prueba de ida y vuelta pierde formato que importa, o si aparece una necesidad que Markdown no cubre (tablas complejas, imágenes embebidas).
+
+## Resultado de la prueba de ida y vuelta (SP1, 2026-12-10)
+
+Aprobado por la usuaria (2026-12-10). Código y pruebas en `spikes/sp1-editor/`. Versiones: TipTap 3.35.2 (`@tiptap/markdown` y `@tiptap/extension-highlight`, oficiales), Vitest 5.1.2, jsdom 31.0.1, Playwright 1.65.2.
+
+**Conclusión: Markdown se confirma.** No hace falta pasar a JSON ni escribir conversores propios.
+
+| Qué | Resultado |
+|---|---|
+| Piezas con ID (`## B4 Título`), 18 en el guion de ejemplo | Sobreviven, con su ID |
+| Enlaces de concepto `#ID` (8 enlaces, 7 destinos distintos) | Sobreviven |
+| Negrita, cursiva, lista, cita | Sobreviven |
+| Resaltado `==texto==` | Sobrevive con la extensión oficial, sin código propio |
+| El guion de ejemplo, cargado y guardado | Idéntico salvo el salto de línea final, que se añade al guardar |
+| Estabilidad: una segunda vuelta | No cambia nada |
+| Uso real en el navegador (editar, guardar, recargar) | 6 pruebas de Playwright en verde y punto de control manual de la usuaria: "todo va bien" |
+
+**Diferencias en casos límite** (estables y sin pérdida de contenido; ninguna aparece en el guion de ejemplo):
+- Un título vacío pierde el espacio final.
+- `==[x](#B4)==` pasa a `[==x==](#B4)`: el resaltado queda dentro del enlace.
+- Los `*` y `_` sueltos salen escapados (`\*`, `\_`).
+
+**Ajustes necesarios para la construcción:**
+- Configurar el editor con `trailingNode: false`; si no, cada edición añade líneas en blanco al final (el fallo que citaba el registro de cambios).
+- Los enlaces salen con `target="_blank"`: corregirlo en H2.
+- Añadir el salto de línea final al guardar.
+
+**Cuándo reabrir:** igual que arriba. Los casos límite no lo justifican.

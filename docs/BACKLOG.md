@@ -51,7 +51,7 @@ Orden: esqueleto, momento crítico (lectura y búsqueda), medición de la métri
 | ID | Historia (Como… quiero… para…) | Criterios de aceptación (SPEC) | Depende de | Tamaño | Estado | Tablero |
 |---|---|---|---|---|---|---|
 | SP1 | **Spike.** Como usuaria quiero saber si el editor guarda y recupera mi guion en Markdown sin pérdidas, para no perder piezas, enlaces ni formato | Prueba de ida y vuelta de A15 con un guion de ejemplo de ~20 piezas, enlaces `[texto](#ID)` y `==resaltado==` | — | 2 h máx. | pendiente | [#1](https://github.com/vanesascode/interview-assistant-app/issues/1) |
-| H1 | **Esqueleto andante.** Como usuaria quiero arrancar la app con un comando y ver una pantalla vacía en mi navegador, para saber que el stack, las comprobaciones y los datos encajan antes de construir nada | Propios `[Propuesta]`: arranca en 127.0.0.1; sin `DATA_DIR` no arranca y lo dice; `check` pasa y el hook de commit lo ejecuta; una prueba de servidor y una de interfaz | — | 3 h | pendiente | [#2](https://github.com/vanesascode/interview-assistant-app/issues/2) |
+| H1 | **Esqueleto andante.** Como usuaria quiero arrancar la app con un comando y ver una pantalla vacía en mi navegador, para saber que el stack, las comprobaciones y los datos encajan antes de construir nada | Propios `[Propuesta]`: arranca en 127.0.0.1; sin `DATA_DIR` no arranca y lo dice; `check` pasa y el hook de commit lo ejecuta; el hook de commit **bloquea** ficheros sensibles (guion, CV, oferta, `config.json`, la lista de términos sensibles) y cualquier marcador `REVIEW CLAUDE` `[Propuesta]`; una prueba de servidor y una de interfaz | — | 3 h | pendiente | [#2](https://github.com/vanesascode/interview-assistant-app/issues/2) |
 | H2 | **Leer el guion (momento crítico, parte 1).** Como usuaria quiero ver mi guion como un documento continuo con el esquema a un lado, para saltar a una pieza con un clic | R13, R17 (primera pieza; guion vacío), A13 (en lectura no se escribe nada); abrir una pieza ≤ 300 ms (§7); usable a 480 × 700 | H1, SP1 | 4 h | pendiente | [#3](https://github.com/vanesascode/interview-assistant-app/issues/3) |
 | H3 | **Buscar.** Como usuaria quiero escribir en la búsqueda y ver la pieza, para llegar a la respuesta sin recorrer el texto | Flujo 1 (pasos 2 y 3 y casos límite: sin resultados; enlace roto; pieza inexistente → "No encuentro esa pieza") | H2 | 2 h | pendiente | [#4](https://github.com/vanesascode/interview-assistant-app/issues/4) |
 | H4 | **Medir.** Como usuaria quiero que la app registre mis navegaciones y tiempos, para poder decidir el Go con datos | R10; instrumentación de §7 (`section_opened`, `question_shown`, `found_marked`, `save_failed`, `backup_created`, `note`); un script calcula media, máximo y n.º de preguntas > 2 s a partir de `eventos.jsonl`. Sin esto no hay puerta 2 | H2 | 2 h | pendiente | [#5](https://github.com/vanesascode/interview-assistant-app/issues/5) |
@@ -90,7 +90,7 @@ De 2 a 5 pasos, cada uno pequeño (unas 100 líneas, flexible) y probable por s�
 | Historia | Paso | Cómo se prueba solo |
 |---|---|---|
 | SP1 | 1. Guion de ejemplo de ~20 piezas con enlaces, formato y resaltado. 2. Cargar en el editor y guardar. 3. Comparar y decidir (ADR) | Comparación byte a byte o normalizada; resultado en una nota |
-| H1 | 1. Repo, `uv`, FastAPI con `/api/salud` en 127.0.0.1. 2. Vue y Vite con pantalla vacía. 3. `check` (ruff, pyright, ESLint, Prettier, Vitest, pytest) y hook de commit | `check` en verde; el servidor rechaza arrancar sin `DATA_DIR` |
+| H1 | 1. Repo, `uv`, FastAPI con `/api/salud` en 127.0.0.1. 2. Vue y Vite con pantalla vacía. 3. `check` (ruff, pyright, ESLint, Prettier, Vitest, pytest) y hook de commit con sus dos bloqueos (ficheros sensibles y `REVIEW CLAUDE`) | `check` en verde; el servidor rechaza arrancar sin `DATA_DIR`; un commit de prueba con un fichero sensible o un marcador `REVIEW CLAUDE` es rechazado |
 | H2 | 1. ScriptStore: leer `guion.md` y derivar piezas. 2. `GET /api/entrevistas/:id/guion`. 3. Documento continuo y esquema con el estilo LCARS. 4. Pieza activa al hacer scroll y primera pieza al abrir | Prueba de servidor con guion de ejemplo; medición de apertura en el navegador |
 | H3 | 1. Filtro del esquema por texto. 2. Abrir la primera coincidencia. 3. Mensaje sin resultados y pieza inexistente | Pruebas de interfaz con 3 búsquedas |
 | H4 | 1. EventLog de solo añadir. 2. `POST /api/eventos` y eventos de navegación. 3. Script de medida | Prueba: eventos sintéticos dan la media y el máximo esperados |
@@ -108,7 +108,7 @@ De 2 a 5 pasos, cada uno pequeño (unas 100 líneas, flexible) y probable por s�
 
 | ID | Pregunta concreta | Tiempo máximo | Resultado (ADR) |
 |---|---|---|---|
-| SP1 | ¿Puede el editor (TipTap) guardar y recuperar el guion en Markdown, con IDs en los encabezados, enlaces `#ID` y resaltado `==`, sin perder nada? | 2 h | pendiente (si falla, ADR-002 se revisa y se pasa a JSON) |
+| SP1 | ¿Puede el editor (TipTap) guardar y recuperar el guion en Markdown, con IDs en los encabezados, enlaces `#ID` y resaltado `==`, sin perder nada? | 2 h | hecho (2026-12-10): Markdown se confirma, ADR-002 sin cambios; ver su sección de resultado |
 
 ## Cortes
 
