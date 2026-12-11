@@ -6,10 +6,10 @@ Reglas del proyecto: [CONSTITUTION.md](CONSTITUTION.md)
 ## Estado actual
 
 - **Funcionalidad en curso:** F1, piloto del asistente de entrevistas
-- **Fase:** Spec cerrada y revisada (2026-12-09): aprobados `SPEC.md` (con enlaces, formato y gestión de piezas), `BRAND.md` (estilo LCARS), prototipo, `ARCHITECTURE.md`, ADR-001, 002, 004 y 005, y ADR-003 como decisión provisional (se decide tras medir)
-- **Siguiente skill:** `build-implementation`, con la primera historia (SP1, H1), cuando Vanesa apruebe `BACKLOG.md` y lo pida expresamente. Backlog en borrador (2026-12-09): 3 sprints, 40 h de 44 h
+- **Fase:** Construcción en curso (desde 2026-12-10). SP1 hecho: Markdown con TipTap se confirma, ADR-002 sin cambios (PR #16). H1 construida el 2026-12-11 (esqueleto andante: servidor, interfaz, `check`, hook de commit, CI y README) y revisada con `review-code`; queda fusionar su PR. Antes, spec cerrada y revisada (2026-12-09): aprobados `SPEC.md` (con enlaces, formato y gestión de piezas), `BRAND.md` (estilo LCARS), prototipo, `ARCHITECTURE.md`, ADR-001, 002, 004 y 005, y ADR-003 como decisión provisional (se decide tras medir)
+- **Siguiente paso:** fusionar la PR de H1 ([#2](https://github.com/vanesascode/interview-assistant-app/issues/2)) y comprobar que sus dos Actions pasan. Después, H2, leer el guion ([#3](https://github.com/vanesascode/interview-assistant-app/issues/3)): primero su plan en `docs/PLAN-ACTUAL.md` (se escribe y se aprueba antes de programar), y después la construcción, con la skill `build-implementation`. Orden de los sprints en `BACKLOG.md`.
 - **Próxima puerta:** puerta 2 (Go / Revisar / Parar), 2027-01-11
-- **Última actualización:** 2026-12-09
+- **Última actualización:** 2026-12-11
 
 ## Funcionalidades
 
@@ -17,7 +17,7 @@ Estados: `Idea` · `Discover` · `Brief` · `Spec` · `Backlog` · `Build` · `P
 
 | ID | Funcionalidad | Hipótesis o valor (una línea) | Depende de | Estado | Condición para empezar | Documentos |
 |---|---|---|---|---|---|---|
-| F1 | Editor, esquema clicable, búsqueda, contexto, revisión con IA y simulacro v1 (un guion, en español) | Tiempo para llegar a una sección de 2-4 s a ≤ 1 s y 0 idas al Doc | — | Backlog (borrador) | Spec, backlog y construcción del 2026-12-08 al 2026-12-31 | [DISCOVERY](DISCOVERY.md), [PILOT-BRIEF](PILOT-BRIEF.md) |
+| F1 | Editor, esquema clicable, búsqueda, contexto, revisión con IA y simulacro v1 (un guion, en español) | Tiempo para llegar a una sección de 2-4 s a ≤ 1 s y 0 idas al Doc | — | Build (SP1 y H1 hechas; H2 siguiente) | Spec, backlog y construcción del 2026-12-08 al 2026-12-31 | [DISCOVERY](DISCOVERY.md), [PILOT-BRIEF](PILOT-BRIEF.md) |
 | F2 | Respuesta escrita en el chat (Wispr Flow) con feedback breve de la IA | Practicar respondiendo con feedback mejora las respuestas sin añadir ida al Doc | F1 (Go) | Idea | Go de F1 (ya decidido como siguiente paso) | — |
 | F3 | Varias entrevistas a la vez y guion en dos idiomas | Preparar una segunda entrevista (por ejemplo ofertas fuera) en la misma app | F1 (Go) | Idea | Go de F1 y aparición de una segunda entrevista | — |
 | F4 | Escucha en vivo con sugerencia automática de la pieza | Localizar la pieza sin teclear | F1 (Go) y resolver el audio | Idea | Búsqueda manual funcionando y pregunta de audio y consentimiento resuelta (Vanesa indica el 2026-12-07 que sí se puede; falta confirmar la norma o el consentimiento concreto, ver P7) | — |

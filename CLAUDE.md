@@ -33,6 +33,7 @@
 ## Reglas del agente
 
 - No inventes requisitos: pregunta o anótalo como pregunta abierta.
+- Todo el código en inglés (identificadores, rutas de API, claves JSON, mensajes de error, nombres de ficheros y de pruebas); conversación y documentos en español.
 - No ejecutes `build-implementation` hasta que Vanesa lo pida expresamente. La spec, BRAND, el prototipo, la arquitectura, los ADR y el backlog están aprobados o en revisión según su cabecera, pero ella decide cuándo empezar.
 - Versiones de los documentos: antes de modificar un documento aprobado, actualiza su fecha y `Sustituye a:` con el motivo, y haz un commit con un mensaje claro. No hay carpeta `archive/`: el historial de git es el archivo.
 - No subas nunca al repo el guion, el CV, la oferta, `config.json` ni la lista de términos sensibles: viven en la carpeta de datos.
