@@ -19,8 +19,8 @@ Todos son propios (`[Propuesta]`, del backlog): H1 no tiene criterios `A#` de la
 | Un comando arranca el servidor y sirve la interfaz: pantalla vacía en el navegador | Prueba de interfaz (Vitest) y punto de control de la usuaria | [x] |
 | `check` (ruff, pyright, ESLint, Prettier, Vitest, pytest) pasa | Se ejecuta y la salida va al informe | [x] |
 | El hook de commit ejecuta `check` y **bloquea** ficheros sensibles y el marcador `REVIEW CLAUDE` | Commits de prueba con cada caso: los rechaza; y uno limpio: lo acepta | [x] |
-| La Action "Estado del proceso" (ya instalada en `main`, PR #17) falla una PR que toca el plan o el backlog sin actualizar el roadmap | Se ve en la PR de esta historia: con el roadmap actualizado debe pasar | [ ] |
-| Una CI en GitHub ejecuta `check` en cada PR | Se ve en la PR de esta historia: tick verde con el mismo comando que el hook | [ ] |
+| La Action "Estado del proceso" (ya instalada en `main`, PR #17) falla una PR que toca el plan o el backlog sin actualizar el roadmap | Se ve en la PR de esta historia: con el roadmap actualizado debe pasar | [x] |
+| Una CI en GitHub ejecuta `check` en cada PR | Se ve en la PR de esta historia: tick verde con el mismo comando que el hook | [x] |
 | Una prueba de servidor y una de interfaz | Existen y pasan dentro de `check` | [x] |
 
 ## Pasos
@@ -52,6 +52,13 @@ Todos son propios (`[Propuesta]`, del backlog): H1 no tiene criterios `A#` de la
 - **Las Actions no se pueden probar en local:** solo se ven en la PR. La lógica de "Estado del proceso" ya se probó en un repo temporal y pasó en la PR #17. La CI de `check` se ejecuta en Linux y tú desarrollas en Windows: puede fallar por mayúsculas en nombres, finales de línea o rutas, y puede costar una hora la primera vez.
 - **Pruebas que dependen del navegador** quedan fuera: el spike ya probó Playwright; en H1 la interfaz se prueba con Vitest.
 
+## Tras la fusión
+
+> Siempre es el último bloque del plan. No se marca al cerrar la historia, sino cuando la PR se fusiona. Si al empezar la historia siguiente sigue sin marcar, se comprueba la PR en GitHub antes de sobrescribir este fichero.
+
+- [x] PR fusionada: [#18](https://github.com/vanesascode/interview-assistant-app/pull/18), el 2026-12-11. Comprobado en GitHub (fusionada; sus tres comprobaciones, `check`, `estado` y GitGuardian, en verde).
+- [x] Estado corregido tras la fusión: "Estado actual" de `ROADMAP.md` y estado de H1 en `BACKLOG.md` (2026-12-12).
+
 ## Registro
 
 - 2026-12-10: plan escrito. El SP1 está fusionado (PR #16). Pendiente de aprobación. Se añadió a los criterios de H1 la Action del estado del proceso (decisión de la usuaria, 2026-12-10).
@@ -79,3 +86,4 @@ Todos son propios (`[Propuesta]`, del backlog): H1 no tiene criterios `A#` de la
 - 2026-12-10: revisión crítica hecha (`docs/review/h1-critica.md`; antes me la había saltado y solo había pasado la segunda opinión). Encontré dos fallos míos y los arreglé: `DATA_DIR` relativa (cambiaba según desde dónde se arrancara) y un fichero tomado por "carpeta que no existe"; 2 pruebas nuevas (10 en el servidor). El `.env` con comillas rompe las rutas de Windows: `.env.example` y README lo dicen. Anotado sin arreglar: el puerto 8000 está en `config.py` y en el proxy de Vite.
 - 2026-12-11: el puerto 8000 ya no está duplicado: host y puerto viven solo en `server-address.json` (raíz), que leen `config.py` y `web/vite.config.ts`. Verificado con el puerto en 8123 (servidor y proxy lo siguieron) y vuelto a 8000; `npm run check` 9/9.
 - 2026-12-11: estado cerrado en los documentos. BACKLOG: SP1 "hecha (PR #16)" (estaba en "pendiente"), H1 "hecha al fusionar su PR". ROADMAP: "Estado actual" con H1 construida y revisada, siguiente paso fusionar su PR y luego H2 (#3); última actualización 2026-12-11; fila F1 en "Build (SP1 y H1 hechas; H2 siguiente)". Con esto la Action "Estado del proceso" debería pasar en la PR.
+- 2026-12-12: se añade el bloque "Tras la fusión" (plantilla nueva de las skills). Comprobado en GitHub: la PR #18 está fusionada (2026-12-11) y sus tres comprobaciones pasaron; se marcan los dos criterios de las Actions. Estado corregido en ROADMAP ("Estado actual" ya no dice que falta fusionar) y BACKLOG (H1 "hecha (PR #18)").

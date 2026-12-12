@@ -6,10 +6,10 @@ Reglas del proyecto: [CONSTITUTION.md](CONSTITUTION.md)
 ## Estado actual
 
 - **Funcionalidad en curso:** F1, piloto del asistente de entrevistas
-- **Fase:** Construcción en curso (desde 2026-12-10). SP1 hecho: Markdown con TipTap se confirma, ADR-002 sin cambios (PR #16). H1 construida el 2026-12-11 (esqueleto andante: servidor, interfaz, `check`, hook de commit, CI y README) y revisada con `review-code`; queda fusionar su PR. Antes, spec cerrada y revisada (2026-12-09): aprobados `SPEC.md` (con enlaces, formato y gestión de piezas), `BRAND.md` (estilo LCARS), prototipo, `ARCHITECTURE.md`, ADR-001, 002, 004 y 005, y ADR-003 como decisión provisional (se decide tras medir)
-- **Siguiente paso:** fusionar la PR de H1 ([#2](https://github.com/vanesascode/interview-assistant-app/issues/2)) y comprobar que sus dos Actions pasan. Después, H2, leer el guion ([#3](https://github.com/vanesascode/interview-assistant-app/issues/3)): primero su plan en `docs/PLAN-ACTUAL.md` (se escribe y se aprueba antes de programar), y después la construcción, con la skill `build-implementation`. Orden de los sprints en `BACKLOG.md`.
+- **Fase:** Construcción en curso (desde 2026-12-10). SP1 hecho: Markdown con TipTap se confirma, ADR-002 sin cambios (PR #16). H1 hecha el 2026-12-11 (esqueleto andante: servidor, interfaz, `check`, hook de commit, CI y README), revisada con `review-code` y fusionada (PR #18, con sus Actions en verde). Antes, spec cerrada y revisada (2026-12-09): aprobados `SPEC.md` (con enlaces, formato y gestión de piezas), `BRAND.md` (estilo LCARS), prototipo, `ARCHITECTURE.md`, ADR-001, 002, 004 y 005, y ADR-003 como decisión provisional (se decide tras medir)
+- **Siguiente paso:** H2, leer el guion ([#3](https://github.com/vanesascode/interview-assistant-app/issues/3)): primero su plan en `docs/PLAN-ACTUAL.md` (se escribe y se aprueba antes de programar), y después la construcción, con la skill `build-implementation`. Orden de los sprints en `BACKLOG.md`.
 - **Próxima puerta:** puerta 2 (Go / Revisar / Parar), 2027-01-11
-- **Última actualización:** 2026-12-11
+- **Última actualización:** 2026-12-12
 
 ## Funcionalidades
 
